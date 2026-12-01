@@ -1,0 +1,25 @@
+{
+ "note": "فارغ. أضف فقط ما تملكه أو مرخص لك. كل عنصر: id,title,type(movie|series),year,genre,poster,src(mp4/m3u8),episodes[]",
+ "items": [
+  {
+   "id": "sample-bbb",
+   "title": "Big Buck Bunny - مقطع قصير (تجريبي مرخص)",
+   "type": "movie",
+   "year": 2008,
+   "genre": "تجريبي",
+   "desc": "مقطع قصير من فيلم Blender Foundation المفتوح برخصة CC-BY. للتجربة فقط.",
+   "src": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+   "poster": ""
+  },
+  {
+   "id": "sample-sintel",
+   "title": "Sintel - إعلان (تجريبي مرخص)",
+   "type": "movie",
+   "year": 2010,
+   "genre": "تجريبي",
+   "desc": "إعلان فيلم Sintel من Blender Foundation برخصة CC-BY. للتجربة فقط.",
+   "src": "https://download.blender.org/durian/trailer/sintel_trailer-480p.mp4",
+   "poster": ""
+  }
+ ]
+}

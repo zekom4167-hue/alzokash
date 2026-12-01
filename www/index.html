@@ -1,0 +1,61 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a1c"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<title>الزوكش</title><style>
+:root{--bg:#070a1c;--card:#141836;--g1:#ffd35a;--g2:#ff8a1f;--t:#f4f5ff;--m:#9aa0c8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--t);font-family:"Noto Sans Arabic","Segoe UI",Tahoma,sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(#070a1c,#070a1ce6);padding:14px 16px 10px;backdrop-filter:blur(8px)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px}
+.logo img{width:38px;height:38px;border-radius:10px}
+.logo span{background:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;color:transparent}
+#q{width:100%;margin-top:10px;padding:12px 16px;border-radius:14px;border:1px solid #2a2f5c;background:var(--card);color:var(--t);font:inherit;font-size:16px}
+h2{font-size:18px;margin:18px 16px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:0 16px}
+.card{background:var(--card);border-radius:14px;overflow:hidden;position:relative;cursor:pointer}
+.poster{aspect-ratio:2/3;display:flex;align-items:flex-end;padding:10px;font-weight:700;font-size:15px;line-height:1.4}
+.fav{position:absolute;top:8px;left:8px;background:#000a;border:0;color:#fff;width:34px;height:34px;border-radius:50%;font-size:18px}
+.fav.on{color:var(--g1)}
+.meta{padding:8px 10px;font-size:12px;color:var(--m)}
+.empty{margin:30px 16px;padding:26px;background:var(--card);border-radius:16px;text-align:center;color:var(--m);line-height:1.9}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#0d1130;border-top:1px solid #23285a;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--m);padding:12px 0;font:inherit;font-size:13px}
+nav button.on{color:var(--g1);font-weight:700}
+#pl{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}
+#pl.show{display:flex}
+#pl video{width:100%;max-height:60vh;background:#000}
+.bar{display:flex;gap:8px;padding:10px 14px;align-items:center;flex-wrap:wrap}
+.bar button,.bar select{background:var(--card);color:var(--t);border:1px solid #2a2f5c;border-radius:10px;padding:9px 14px;font:inherit}
+.info{padding:6px 16px;color:var(--m);line-height:1.8;overflow:auto}
+.info b{color:var(--t);font-size:18px;display:block}
+.lic{margin:16px;font-size:12px;color:var(--m);text-align:center}
+</style></head><body>
+<header><div class="logo"><img src="icon-192.png" alt=""><span>الزوكش</span></div><input id="q" placeholder="ابحث عن فيلم أو مسلسل..." type="search"></header>
+<main id="m"></main>
+<nav><button data-t="home" class="on">الرئيسية</button><button data-t="movie">أفلام</button><button data-t="series">مسلسلات</button><button data-t="fav">المفضلة</button></nav>
+<div id="pl"><div class="bar"><button id="back">رجوع ›</button><select id="spd"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option></select><select id="qual" hidden></select></div><video id="v" controls playsinline></video><div class="info" id="inf"></div></div>
+<script>
+const $=s=>document.querySelector(s);let items=[],tab="home",fav=JSON.parse(localStorage.zf||"[]"),prog=JSON.parse(localStorage.zp||"{}"),cur=null;
+const cols=["#3b2a8a,#c0392b","#0f6b6b,#134e8a","#7a2a6a,#e67e22","#1d4e3a,#c9a227","#8a2a3b,#2a3b8a"];
+const hue=s=>cols[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%cols.length];
+fetch("catalog.json").then(r=>r.json()).then(d=>{items=d.items||[];draw();const p=new URLSearchParams(location.search).get("play");if(p)play(items.find(i=>i.id===p))}).catch(()=>draw());
+function card(i){const on=fav.includes(i.id);return `<div class="card" data-id="${i.id}"><div class="poster" style="background:${i.poster?`url(${i.poster}) center/cover`:`linear-gradient(160deg,${hue(i.id)})`}">${i.poster?"":i.title}</div><button class="fav ${on?"on":""}" data-f="${i.id}">${on?"★":"☆"}</button><div class="meta">${i.year||""} ${i.genre?"· "+i.genre:""}</div></div>`}
+function draw(){let l=items.slice();const q=$("#q").value.trim().toLowerCase();
+if(tab==="movie"||tab==="series")l=l.filter(i=>i.type===tab);if(tab==="fav")l=l.filter(i=>fav.includes(i.id));
+if(q)l=l.filter(i=>(i.title+" "+(i.genre||"")).toLowerCase().includes(q));
+let h="";if(tab==="home"&&!q){const c=items.filter(i=>prog[i.id]>5);if(c.length)h+=`<h2>كمّل مشاهدة</h2><div class="grid">${c.map(card).join("")}</div>`}
+h+=`<h2>${{home:"المكتبة",movie:"أفلام",series:"مسلسلات",fav:"المفضلة"}[tab]}</h2>`;
+h+=l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty">لا يوجد محتوى هنا بعد.<br>أضف ملفاتك المرخصة في catalog.json وهتظهر هنا.</div>`;
+h+=`<div class="lic">الزوكش مشغّل ومكتبة. المحتوى الموجود تجريبي بترخيص مفتوح. أضف فقط ما تملك حقوقه.</div>`;$("#m").innerHTML=h}
+$("#q").oninput=draw;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));draw()});
+$("#m").onclick=e=>{const f=e.target.closest("[data-f]");if(f){const id=f.dataset.f;fav=fav.includes(id)?fav.filter(x=>x!==id):[...fav,id];localStorage.zf=JSON.stringify(fav);draw();return}
+const c=e.target.closest(".card");if(c)play(items.find(i=>i.id===c.dataset.id))};
+const v=$("#v");
+function play(i){cur=i;$("#pl").classList.add("show");$("#inf").innerHTML=`<b>${i.title}</b>${i.desc||""}`;
+const src=i.src;if(src.endsWith(".m3u8")&&!v.canPlayType("application/vnd.apple.mpegurl")){const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1";s.onload=()=>{const h=new Hls();h.loadSource(src);h.attachMedia(v);const ql=$("#qual");h.on(Hls.Events.MANIFEST_PARSED,()=>{ql.hidden=false;ql.innerHTML='<option value="-1">جودة تلقائي</option>'+h.levels.map((x,k)=>`<option value="${k}">${x.height}p</option>`).join("");ql.onchange=()=>h.currentLevel=+ql.value})};document.head.appendChild(s)}else v.src=src;
+v.onloadedmetadata=()=>{if(prog[i.id]>5)v.currentTime=prog[i.id]};v.play().catch(()=>{})}
+v.ontimeupdate=()=>{if(cur){prog[cur.id]=Math.floor(v.currentTime);localStorage.zp=JSON.stringify(prog)}};
+$("#spd").onchange=e=>v.playbackRate=+e.target.value;
+$("#back").onclick=()=>{v.pause();v.removeAttribute("src");v.load();$("#pl").classList.remove("show");draw()};
+</script></body></html>
