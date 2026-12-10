@@ -111,16 +111,22 @@ async function loadCatalog(){
       if(!d||!Array.isArray(d.items))throw new Error("ملف غير صالح");
       localStorage[K.cat]=JSON.stringify({at:Date.now(),url,data:d});
       catState={source:"remote",at:Date.now(),err:""};
-      return d.items;
+      return resolveAll(d.items,url);
     }catch(e){
       const c=JSON.parse(localStorage[K.cat]||"null");
-      if(c&&c.data&&Array.isArray(c.data.items)){catState={source:"cache",at:c.at,err:e.message};return c.data.items}
+      if(c&&c.data&&Array.isArray(c.data.items)){catState={source:"cache",at:c.at,err:e.message};return resolveAll(c.data.items,c.url||url)}
       catState={source:"bundled",at:0,err:e.message};
       return bundled&&bundled.items?bundled.items:[];
     }
   }
   catState={source:"bundled",at:0,err:""};
   return bundled&&bundled.items?bundled.items:[];
+}
+function resolveAll(list,base){
+  const r=u=>{if(!u)return u;try{return new URL(u,base).href}catch(e){return u}};
+  const rs=x=>x?(typeof x==="string"?r(x):x.map(o=>Object.assign({},o,{src:r(o.src)}))):x;
+  return list.map(it=>Object.assign({},it,{src:r(it.src),poster:r(it.poster),subs:rs(it.subs),
+    seasons:(it.seasons||[]).map(se=>Object.assign({},se,{episodes:(se.episodes||[]).map(ep=>Object.assign({},ep,{src:r(ep.src),subs:rs(ep.subs)}))}))}));
 }
 async function refresh(announce){items=await loadCatalog();if(announce)toast(items.length+" عنصر — "+srcLabel(),2600);draw()}
 function epMatch(i,q){if([i.title,i.genre,i.desc,i.year].map(norm).join(" ").includes(q))return true;return !!(i.seasons&&i.seasons.some(s=>s.episodes.some(e=>norm(e.title).includes(q))))}
@@ -142,7 +148,8 @@ function draw(){
   h+=`<div class="tools"><select data-sort><option value="added"${set.sort==="added"?" selected":""}>الأحدث إضافة</option><option value="title"${set.sort==="title"?" selected":""}>الاسم</option><option value="year"${set.sort==="year"?" selected":""}>السنة</option></select><button class="chip" data-rf="1">↻ تحديث</button></div>`;
   const gs=genres();
   if(gs.length)h+=`<div class="tools">${[""].concat(gs).map(g=>`<button class="chip ${set.genre===g?"on":""}" data-g="${g}">${g||"الكل"}</button>`).join("")}</div>`;
-  h+=l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty">لا يوجد محتوى هنا بعد.<br>ضيف ملفاتك المرخصة في catalog.json وهتظهر هنا.</div>`;
+  const filtering=!!(q||set.genre||tab==="fav");
+  h+=l.length?`<div class="grid">${l.map(card).join("")}</div>`:`<div class="empty">${tab==="fav"&&!q&&!set.genre?"مفيش حاجة في المفضلة لسه.<br>دوس ☆ على أي فيلم أو مسلسل وهتلاقيه هنا.":filtering?"مفيش نتايج مطابقة.<br>جرّب كلمة تانية أو شيل الفلتر.":"لا يوجد محتوى هنا بعد.<br>ضيف ملفاتك المرخصة في catalog.json وهتظهر هنا."}</div>`;
   h+=`<div class="src">${srcLabel()} · <span data-set="1" style="color:var(--g1)">إعدادات المكتبة</span></div>`;
   h+=`<div class="lic">الزوكش مشغّل ومكتبة. المحتوى الموجود تجريبي بترخيص مفتوح. ضيف فقط ما تملك حقوقه.</div>`;
   $("#m").innerHTML=h;
@@ -160,7 +167,7 @@ $("#m").onclick=e=>{
   if(e.target.closest("[data-set]")){openSet();return}
   const c=e.target.closest(".card");if(c)openItem(items.find(i=>i.id===c.dataset.id));
 };
-function openItem(i){if(!i)return;if(i.type==="series"){showDetail(i);history.pushState({v:"d"},"","#d")}else{history.pushState({v:"p"},"","#p");play(i,i.src,i.id,i.title,i.subs,null)}}
+function openItem(i){if(!i)return;if(i.type==="series"){seas=0;showDetail(i);history.pushState({v:"d"},"","#d")}else{history.pushState({v:"p"},"","#p");play(i,i.src,i.id,i.title,i.subs,null)}}
 let seas=0;
 function showDetail(i){cur=i;if(!i.seasons||!i.seasons.length)return;seas=Math.min(seas,i.seasons.length-1);
 const s=i.seasons[seas]||i.seasons[0],k=lastKey(i);
@@ -240,22 +247,29 @@ function showErr(msg){
 }
 v.onerror=()=>{if(!$("#pl").classList.contains("show"))return;const c=v.error?v.error.code:0;if(c===1)return;showErr(errMsg(c))};
 function srt2vtt(t){return t.replace(/\r+/g,"").replace(/^\uFEFF/,"").split(/\n{2,}/).map(b=>{const l=b.split("\n");if(/^\d+$/.test(l[0]||""))l.shift();if(l[0])l[0]=l[0].replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g,"$1.$2");return l.join("\n")}).join("\n\n")}
+let subGen=0,subURLs=[];
 async function setSubs(subs){
+  const gen=++subGen;
   subTracks=[];subIdx=-1;$$("#v track").forEach(t=>t.remove());
+  subURLs.forEach(u=>{try{URL.revokeObjectURL(u)}catch(e){}});subURLs=[];
   const btn=$("#subs");btn.hidden=true;btn.textContent="ترجمة";
   if(!subs)return;
   const list=Array.isArray(subs)?subs:[{lang:"ar",src:subs}];
-  if(!list.length)return;
   for(let n=0;n<list.length;n++){
     const s=list[n];if(!s||!s.src)continue;
+    let src=s.src;
     try{
-      let txt=await (await fetch(s.src)).text();
+      const r=await fetch(s.src);
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      let txt=await r.text();
       if(!/^WEBVTT/.test(txt.trim().slice(0,8)))txt="WEBVTT\n\n"+srt2vtt(txt);
-      const u=URL.createObjectURL(new Blob([txt],{type:"text/vtt"}));
-      const t=document.createElement("track");t.kind="subtitles";t.label=s.label||(s.lang==="ar"?"عربي":s.lang)||("ترجمة "+(n+1));t.srclang=s.lang||"ar";t.src=u;t.default=(n===0);
-      v.appendChild(t);subTracks.push(t);
-    }catch(e){toast("الترجمة مش متاحة")}
+      const u=URL.createObjectURL(new Blob([txt],{type:"text/vtt"}));subURLs.push(u);src=u;
+    }catch(e){}
+    if(gen!==subGen)return;
+    const t=document.createElement("track");t.kind="subtitles";t.label=s.label||(s.lang==="ar"?"عربي":s.lang)||("ترجمة "+(n+1));t.srclang=s.lang||"ar";t.src=src;t.default=(n===0);
+    v.appendChild(t);subTracks.push(t);
   }
+  if(gen!==subGen)return;
   if(subTracks.length){btn.hidden=false;subIdx=0;applySub()}
 }
 function applySub(){subTracks.forEach((t,n)=>{if(t.track)t.track.mode=(n===subIdx)?"showing":"disabled"});const b=$("#subs");b.textContent=subIdx<0?"ترجمة محجوبة":(subTracks[subIdx].label||"ترجمة")}
@@ -296,7 +310,7 @@ function openSet(){
   <div class="fld"><label>سرعة التشغيل</label><select id="sspd">${speeds}</select></div>
   <div class="fld"><label>حجم الترجمة</label><select id="ssz">${sizes}</select></div>
   <div class="fld"><label>الضغط المزدوج على الفيديو يقدّم أو يرجّع 10 ثواني</label><select id="sdbl"><option value="1"${set.dbl?" selected":""}>مفعّل</option><option value="0"${!set.dbl?" selected":""}>مقفول</option></select></div>
-  <div class="lic">الزوكش 0.3.0 · مشغّل ومكتبة محتوى. مفيش أي محتوى مرفق غير التجريبي المرخص.</div>`;
+  <div class="lic">الزوكش 0.3.1 · مشغّل ومكتبة محتوى. مفيش أي محتوى مرفق غير التجريبي المرخص.</div>`;
   $("#sback").onclick=()=>$("#sh").classList.remove("show");
   $("#csave").onclick=()=>{const u=$("#curl").value.trim();set.catalogUrl=u;save();$("#sh").classList.remove("show");toast(u?"بنجدّد المكتبة من رابطك...":"بنرجع للمحتوى المدمج",1600);refresh(true)};
   $("#cclear").onclick=()=>{set.catalogUrl="";save();$("#sh").classList.remove("show");refresh(true)};
