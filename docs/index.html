@@ -12,6 +12,7 @@ header{position:sticky;top:0;z-index:5;background:linear-gradient(#070a1c,#070a1
 .logo .g{margin-inline-start:auto;background:var(--card);border:1px solid var(--ln);color:var(--m);width:40px;height:40px;border-radius:12px;font-size:19px;line-height:1}
 .sw{position:relative;margin-top:10px}
 #q{width:100%;padding:12px 42px 12px 16px;border-radius:14px;border:1px solid var(--ln);background:var(--card);color:var(--t);font:inherit;font-size:16px}
+#q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}#q::-ms-clear{display:none}
 #qc{position:absolute;inset-inline-start:8px;top:6px;width:32px;height:32px;border:0;border-radius:50%;background:#0000;color:var(--m);font-size:18px;display:none}
 h2{font-size:18px;margin:18px 16px 10px;display:flex;align-items:center;gap:8px}
 h2 small{font-size:12px;color:var(--m);font-weight:400}
@@ -310,7 +311,7 @@ function openSet(){
   <div class="fld"><label>سرعة التشغيل</label><select id="sspd">${speeds}</select></div>
   <div class="fld"><label>حجم الترجمة</label><select id="ssz">${sizes}</select></div>
   <div class="fld"><label>الضغط المزدوج على الفيديو يقدّم أو يرجّع 10 ثواني</label><select id="sdbl"><option value="1"${set.dbl?" selected":""}>مفعّل</option><option value="0"${!set.dbl?" selected":""}>مقفول</option></select></div>
-  <div class="lic">الزوكش 0.3.1 · مشغّل ومكتبة محتوى. مفيش أي محتوى مرفق غير التجريبي المرخص.</div>`;
+  <div class="lic">الزوكش 0.3.2 · مشغّل ومكتبة محتوى. مفيش أي محتوى مرفق غير التجريبي المرخص.</div>`;
   $("#sback").onclick=()=>$("#sh").classList.remove("show");
   $("#csave").onclick=()=>{const u=$("#curl").value.trim();set.catalogUrl=u;save();$("#sh").classList.remove("show");toast(u?"بنجدّد المكتبة من رابطك...":"بنرجع للمحتوى المدمج",1600);refresh(true)};
   $("#cclear").onclick=()=>{set.catalogUrl="";save();$("#sh").classList.remove("show");refresh(true)};
